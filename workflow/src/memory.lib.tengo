@@ -1,0 +1,17 @@
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+units := import("@platforma-sdk/workflow-tengo:units")
+math := import("math")
+
+// The runner's only input is the deduplicated CSV. Count the header as one
+// extra row. Twice the peak model is 4 GiB + 55.4 GiB per million rows,
+// rounded up to 59,486 bytes per row. Above 16 workers the 1.8 factor is an estimate.
+runner := func(cpu, baseGiB) {
+	floor := int(math.ceil(float(baseGiB) * units.GiB))
+	ram := f.lineCount().times(59486).plus(f.gib(4))
+	if cpu > 16 {
+		ram = ram.times(9).dividedBy(5)
+	}
+	return { cpu: cpu, ram: ram.atLeast(floor).staticFallback(floor) }
+}
+
+export { runner: runner }

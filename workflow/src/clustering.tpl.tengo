@@ -3,6 +3,7 @@ exec := import("@platforma-sdk/workflow-tengo:exec")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 
 math := import("math")
+memory := import(":memory")
 times := import("times")
 gliphRunnerSw := assets.importSoftware("@platforma-open/milaboratories.tcr-clustering.gliph-runner:runner")
 prepSw := assets.importSoftware("@platforma-open/milaboratories.tcr-clustering.software:prep")
@@ -118,10 +119,7 @@ self.body(func(inputs) {
 		// gliph_input.csv + n_cores only.
 		gliph := exec.builder().
 			software(gliphRunnerSw).
-			// TODO(mem): flat default; GLIPH2 peak RAM grows with the unique-sequence count and large
-			// datasets may OOM at 32 GiB. Follow-up: size mem from the post-dedup count. See the delta doc.
-			mem(string(baseMemGiB) + "GiB").
-			cpu(cpu).
+			resources({onCPU: memory.runner(cpu, baseMemGiB)}).
 			printErrStreamToStdout().
 			addFile("gliph_input.csv", prep.getFile("gliph_input.csv")).
 			arg("gliph_input.csv").
