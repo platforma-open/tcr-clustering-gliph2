@@ -14,6 +14,7 @@
 // mode]) so the counts reflect what the run processes. Cheap: loads the sequence column (and the
 // V-gene column when present) and counts distinct values (mem 4GiB, cpu 1).
 
+memory := import(":memory")
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 pt := import("@platforma-sdk/workflow-tengo:pt")
 json := import("json")
@@ -45,7 +46,7 @@ wf.body(func(args) {
 
 	// Count DISTINCT CDR3 values — this is the post-dedup unique count that gates the fast path
 	// (run_gliph2.R thresholds on nrow(cdr3) after prep.py dedups on the CDR3 [+ V gene] key).
-	countWf := pt.workflow().mem("4GiB").cpu(1)
+	countWf := memory.table(1, 4)
 	seqEntry := pt.p.column("seq", { spec: seq.spec, data: seq.data })
 	df := countWf.frame(is_undefined(subsetEntry) ? seqEntry : pt.p.inner(seqEntry, subsetEntry))
 	df.select(pt.col("seq").nUnique().alias("count")).saveContent("count.tsv")
@@ -58,7 +59,7 @@ wf.body(func(args) {
 	// Count distinct CDR3 per V gene, and keep the max
 	if !is_undefined(args.vGeneRef) {
 		vgene := args.columns.getColumn(args.vGeneRef)
-		vWf := pt.workflow().mem("4GiB").cpu(1)
+		vWf := memory.table(1, 4)
 		vSeqEntry := pt.p.column("seq", { spec: seq.spec, data: seq.data })
 		vGeneEntry := pt.p.column("vgene", { spec: vgene.spec, data: vgene.data })
 		vJoin := is_undefined(subsetEntry) ? pt.p.inner(vSeqEntry, vGeneEntry) : pt.p.inner(vSeqEntry, vGeneEntry, subsetEntry)

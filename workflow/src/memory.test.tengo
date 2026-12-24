@@ -22,3 +22,11 @@ TestRunnerMemory := func() {
 	test.isEqual((large * 9 + 4) / 5, request(600000, 17, 32))
 	test.isEqual(96 * units.GiB, request(600000, 64, 96))
 }
+
+TestResultCpu := func() {
+	test.isEqual(1, memory.resultCpu(1))
+	test.isEqual(4, memory.resultCpu(4))
+	test.isEqual(8, memory.resultCpu(8))
+	test.isEqual(8, memory.resultCpu(16))
+	test.isEqual(8, memory.resultCpu(128))
+}

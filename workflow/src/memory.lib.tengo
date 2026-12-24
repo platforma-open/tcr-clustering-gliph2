@@ -1,3 +1,7 @@
+exec := import("@platforma-sdk/workflow-tengo:exec")
+limits := import("@platforma-sdk/workflow-tengo:exec.limits")
+constants := import("@platforma-sdk/workflow-tengo:exec.constants")
+pt := import("@platforma-sdk/workflow-tengo:pt")
 f := import("@platforma-sdk/workflow-tengo:exec.formula")
 units := import("@platforma-sdk/workflow-tengo:units")
 math := import("math")
@@ -14,4 +18,28 @@ runner := func(cpu, baseGiB) {
 	return { cpu: cpu, ram: ram.atLeast(floor).staticFallback(floor) }
 }
 
-export { runner: runner }
+// Keep the eight-core result step within a smaller user-selected CPU budget.
+resultCpu := func(cpu) {
+	return int(math.min(8, cpu))
+}
+
+builderForQueue := func(canRetry) {
+	cmd := exec.builder()
+	// Otherwise the SDK can start with the largest fallback allocation.
+	if canRetry { cmd.oomRetry() }
+	return cmd
+}
+
+// A flat formula keeps the initial request and allows PTabler to retry.
+table := func(cpu, gib) {
+	bytes := gib * units.GiB
+	return pt.workflow().cpu(cpu).memSlope(0).memFloor(bytes).memIntercept(bytes)
+}
+
+export {
+	runner: runner,
+	resultCpu: resultCpu,
+	builder: func() { return builderForQueue(limits.oomFallbacksSupported(constants.HEAVY_QUEUE)) },
+	builderForQueue: builderForQueue,
+	table: table
+}

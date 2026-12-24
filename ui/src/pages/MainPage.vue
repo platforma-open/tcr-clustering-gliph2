@@ -367,7 +367,10 @@ const clusterAxis = computed<AxisId>(() => ({
           :step="1"
           :maxValue="1012"
         >
-          <template #tooltip>Memory to allocate for the clustering step.</template>
+          <template #tooltip>
+            Minimum memory for the GLIPH2 network build. The request grows with the number of
+            distinct input rows and CPU cores.
+          </template>
         </PlNumberField>
         <PlNumberField
           v-model="app.model.data.cpu"
@@ -377,8 +380,8 @@ const clusterAxis = computed<AxisId>(() => ({
           :maxValue="128"
         >
           <template #tooltip>
-            CPU cores for the GLIPH2 network-build step — the compute-heavy stage. Other steps run
-            at fixed CPU allocations.
+            CPU cores for the GLIPH2 network build. Result processing uses up to eight of these
+            cores. Other steps use fixed allocations.
           </template>
         </PlNumberField>
       </PlAccordionSection>

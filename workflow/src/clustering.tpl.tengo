@@ -1,5 +1,4 @@
 self := import("@platforma-sdk/workflow-tengo:tpl")
-exec := import("@platforma-sdk/workflow-tengo:exec")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 
 math := import("math")
@@ -68,7 +67,7 @@ self.body(func(inputs) {
 
 	if string(inputs.emptyOrNot.getData()) == "empty" {
 		// Empty input: header-only files with the same schema the real run produces.
-		emptyFilesBuilder := exec.builder().
+		emptyFilesBuilder := memory.builder().
 			software(createEmptyFilesSw).
 			mem("1GiB").
 			cpu(1).
@@ -94,7 +93,7 @@ self.body(func(inputs) {
 		// Step 1 — prep (base-python): dedup the per-clonotype table to unique clustering keys and emit
 		// the GLIPH2 input (CDR3b [+ TRBV]), the dedup mapping (representativeKey -> clonotypeKey,
 		// consumed by process-results) and the seq_id<->CDR3 map (uniq.csv, consumed by Leiden).
-		prep := exec.builder().
+		prep := memory.builder().
 			software(prepSw).
 			mem(string(int(math.max(16, baseMemGiB / 4))) + "GiB").
 			cpu(2).
@@ -117,7 +116,7 @@ self.body(func(inputs) {
 		// gliph2()'s in-memory connections; the Leiden step needs only the two CDR3b endpoints).
 		// EXPENSIVE (memory-heavy: GLIPH2's network build is the block's peak-RAM step). Inputs =
 		// gliph_input.csv + n_cores only.
-		gliph := exec.builder().
+		gliph := memory.builder().
 			software(gliphRunnerSw).
 			resources({onCPU: memory.runner(cpu, baseMemGiB)}).
 			printErrStreamToStdout().
@@ -139,7 +138,7 @@ self.body(func(inputs) {
 		// Step 3 — Leiden partition (base-python + leidenalg/igraph). Turns the clone_network into one
 		// integer cluster per unique sequence, at the chosen resolution (seed=0 -> deterministic given
 		// the network). CHEAP and resolution-dependent — the only step that re-runs on a resolution change.
-		leiden := exec.builder().
+		leiden := memory.builder().
 			software(leidenSw).
 			mem(string(int(math.max(16, baseMemGiB / 4))) + "GiB").
 			cpu(1).
@@ -160,10 +159,11 @@ self.body(func(inputs) {
 		// Step 4 — expand to clonotypes, kalign centroid/medoid/distance, medoid-relabel -> TSVs.
 		// Engine-agnostic: it consumes the membership (output.csv: seq_id,cluster) + the dedup mapping,
 		// unchanged from the previous clustering engine (the kalign centroid/medoid pipeline).
-		resultBuilder := exec.builder().
+		resultBuilder := memory.builder().
 			software(processResultsSw).
 			mem(string(int(math.max(32, baseMemGiB / 2))) + "GiB").
-			cpu(8).
+			cpu(memory.resultCpu(cpu)).
+			envWithVar("POLARS_MAX_THREADS", "{system.cpu}").
 			addFile("clusters.csv", clusters).
 			addFile("cloneTable.tsv", cloneTable).
 			addFile("dedup_mapping.tsv", prep.getFile("dedup_mapping.tsv")).
