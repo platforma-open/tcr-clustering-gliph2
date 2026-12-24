@@ -1,0 +1,40 @@
+test := import("@platforma-sdk/workflow-tengo:test")
+units := import("@platforma-sdk/workflow-tengo:units")
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+memory := import(":memory")
+
+request := func(rows, cpu, baseGiB) {
+	spec := memory.runner(cpu, baseGiB)
+	test.isEqual(cpu, spec.cpu)
+	test.isEqual(int(baseGiB * units.GiB), f.fallbackOf(spec.ram))
+	ast := f.resolveAst(spec.ram, {}, ["gliph_input.csv"])
+	return f.evaluateResource(ast, {lineCount: func(files) {
+		test.isEqual(["gliph_input.csv"], files)
+		return rows + 1
+	}}, "ram")
+}
+
+TestRunnerMemory := func() {
+	test.isEqual(32 * units.GiB, request(0, 16, 32))
+	test.isEqual(4 * units.GiB + 10001 * 59486, request(10000, 16, 1))
+	large := 4 * units.GiB + 600001 * 59486
+	test.isEqual(large, request(600000, 16, 32))
+	for cpu in [17, 32] {
+		test.isEqual(large * 2, request(600000, cpu, 32))
+	}
+	for cpu in [33, 64] {
+		test.isEqual((large * 13 + 4) / 5, request(600000, cpu, 32))
+	}
+	for cpu in [65, 128] {
+		test.isEqual((large * 38 + 4) / 5, request(600000, cpu, 32))
+	}
+	test.isEqual(128 * units.GiB, request(600000, 64, 128))
+}
+
+TestResultCpu := func() {
+	test.isEqual(1, memory.resultCpu(1))
+	test.isEqual(4, memory.resultCpu(4))
+	test.isEqual(8, memory.resultCpu(8))
+	test.isEqual(8, memory.resultCpu(16))
+	test.isEqual(8, memory.resultCpu(128))
+}

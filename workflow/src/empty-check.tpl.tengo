@@ -1,5 +1,5 @@
+memory := import(":memory")
 self := import("@platforma-sdk/workflow-tengo:tpl")
-exec := import("@platforma-sdk/workflow-tengo:exec")
 assets:= import("@platforma-sdk/workflow-tengo:assets")
 
 emptyCheckSw := assets.importSoftware("@platforma-open/milaboratories.tcr-clustering.software:empty-check")
@@ -14,7 +14,7 @@ self.defineOutputs("emptyResult")
 
 self.body(func(inputs) {
 	// Run script to check if input table is empty
-	emptyCheck := exec.builder().
+	emptyCheck := memory.builder().
 			software(emptyCheckSw).
 			mem("512MiB").
 			cpu(1).

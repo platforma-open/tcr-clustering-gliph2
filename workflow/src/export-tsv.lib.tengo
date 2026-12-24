@@ -1,0 +1,23 @@
+pt := import("@platforma-sdk/workflow-tengo:pt")
+memory := import(":memory")
+
+// Full join retains keys present in any input. The subset applies to all of them.
+export func(columns, axes, subset, gib) {
+	entries := []
+	fields := axes
+	for col in columns {
+		entries = append(entries, pt.p.column(col.header, col.column))
+		fields = append(fields, pt.col(col.header))
+	}
+	input := len(entries) == 1 ? entries[0] : pt.p.full(entries...)
+	if !is_undefined(subset) {
+		input = pt.p.inner(input, pt.p.column("subset", subset))
+	}
+	wf := memory.table(4, gib)
+	df := wf.frame(input)
+	if is_undefined(subset) {
+		df = df.select(pt.sc.numeric().fillNull(""), pt.sc.string().fillNull(""))
+	}
+	df.select(fields...).save("result.tsv")
+	return wf.run().getFile("result.tsv")
+}
