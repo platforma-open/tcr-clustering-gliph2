@@ -22,10 +22,13 @@ tplTest.skipIf(!process.env.PL_ADDRESS)(
       30000,
     );
     const GiB = 2 ** 30;
-    const large = Math.ceil(((4 * GiB + 600001 * 59486) * 9) / 5);
+    const base = 4 * GiB + 600001 * 59486;
+    const large = Math.ceil((base * 13) / 5);
+    const maximum = Math.ceil((base * 38) / 5);
     deepStrictEqual(attempts, {
       floor: [32, 64, 128].map((gib) => gib * GiB),
       large: [large, 2 * large, 4 * large],
+      maximum: [maximum, 2 * maximum, 4 * maximum],
       unsupported: [large],
     });
   },

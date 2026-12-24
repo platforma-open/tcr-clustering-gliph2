@@ -28,7 +28,8 @@ requests := func(canRetry, cpu, lines) {
 self.body(func(inputs) {
 	return { attempts: smart.createJsonResource({
 		floor: requests(true, 16, 1),
-		large: requests(true, 32, 600001),
-		unsupported: requests(false, 32, 600001)
+		large: requests(true, 64, 600001),
+		maximum: requests(true, 128, 600001),
+		unsupported: requests(false, 64, 600001)
 	}) }
 })

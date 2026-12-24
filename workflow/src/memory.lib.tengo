@@ -8,12 +8,16 @@ math := import("math")
 
 // The runner's only input is the deduplicated CSV. Count the header as one
 // extra row. Twice the peak model is 4 GiB + 55.4 GiB per million rows,
-// rounded up to 59,486 bytes per row. Above 16 workers the 1.8 factor is an estimate.
+// rounded up to 59,486 bytes per row. Each worker band covers its largest measured
+// peak at 600,000 rows with at least 2x headroom before applying the user floor.
 runner := func(cpu, baseGiB) {
 	floor := int(math.ceil(float(baseGiB) * units.GiB))
 	ram := f.lineCount().times(59486).plus(f.gib(4))
-	if cpu > 16 {
-		ram = ram.times(9).dividedBy(5)
+	if cpu > 32 {
+		// 2.6x through 64 workers and 7.6x through 128.
+		ram = ram.times(cpu > 64 ? 38 : 13).dividedBy(5)
+	} else if cpu > 16 {
+		ram = ram.times(2)
 	}
 	return { cpu: cpu, ram: ram.atLeast(floor).staticFallback(floor) }
 }
